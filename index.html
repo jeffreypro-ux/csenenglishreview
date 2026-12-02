@@ -150,6 +150,27 @@
     .pager{gap:8px}
     .pager a{padding:11px;font-size:13px}
   }
+  .prac-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-bottom:16px;box-shadow:var(--shadow)}
+  .prac-title{font-size:16px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .prac-title::before{content:"";width:5px;height:18px;border-radius:4px;background:var(--accent)}
+  .score{font-size:12px;color:var(--sub);font-weight:600;margin-left:auto}
+  .word-zone,.topic-zone{text-align:center}
+  .word-mean{font-size:20px;font-weight:700;padding:22px 10px;min-height:70px}
+  .topic-text{font-size:19px;font-weight:700;padding:16px 10px 4px}
+  .topic-ref{font-size:12px;color:var(--sub);margin-bottom:8px}
+  .timer-track{height:8px;background:#efe9df;border-radius:99px;overflow:hidden;margin:6px 0 14px}
+  .timer-track.big{height:12px}
+  .timer-fill{height:100%;width:0%;background:var(--accent);border-radius:99px;transition:width .1s linear}
+  .timer-fill.fast{transition:width 3s linear}
+  .word-ans{padding:8px 0 4px}
+  .topic-count{font-size:34px;font-weight:800;color:var(--accent);margin-bottom:10px}
+  .hint-box{min-height:44px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .hint-chip{background:var(--accent-soft);border-radius:10px;padding:6px 12px;font-size:13px;display:inline-flex;gap:6px;align-items:baseline;text-align:left}
+  .hint-chip .tag{font-size:11px;font-weight:700;color:#fff;background:var(--accent);padding:1px 7px;border-radius:99px;flex:none}
+  .hint-chip.gray{background:#f0ede8}
+  .hint-chip.gray .tag{background:#9a9187}
+  .prac-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .prac-btns .btn:disabled{opacity:.4;cursor:default}
   footer{color:var(--sub);font-size:12px;text-align:center;padding:26px 0 40px;}
   @media(max-width:640px){.detail{padding:24px 20px;}h1{font-size:23px;}}
 </style>
@@ -166,6 +187,7 @@
       <button class="tab active" id="tab-lessons" onclick="switchTab('lessons')">📒 课程笔记</button>
       <button class="tab" id="tab-words" onclick="switchTab('words')">🃏 单词卡</button>
       <button class="tab" id="tab-essays" onclick="switchTab('essays')">📄 范文中心</button>
+      <button class="tab" id="tab-practice" onclick="switchTab('practice')">🎯 练习场</button>
       <a class="replay" href="https://my.feishu.cn/drive/folder/Hb46fyWAYlUDo5dUx3DcvkQMnKi?from=space_personal_filelist" target="_blank">🎬 课程回放</a>
     </nav>
   </div>
@@ -199,6 +221,48 @@
       <button class="btn ghost" onclick="openVoiceSettings()">⚙ 声音设置</button>
     </div>
     <div id="essays-list"></div>
+  </section>
+
+  <section id="page-practice" style="display:none">
+    <div class="toolbar">
+      <span style="font-size:13px;color:var(--sub)">① 单词闪电战：看中文，3 秒内说出英文 ｜ ② 话题演讲：说满 1 分钟，卡壳时等提示救你</span>
+    </div>
+
+    <!-- 游戏一：单词闪电战 -->
+    <div class="prac-card">
+      <div class="prac-title">⚡ 单词闪电战 <span id="word-score" class="score">0 / 0</span></div>
+      <div class="word-zone">
+        <div class="word-mean" id="word-mean">点击「开始」，看中文意思，3 秒内说出英文单词</div>
+        <div class="timer-track"><div class="timer-fill" id="word-bar"></div></div>
+        <div class="word-ans" id="word-ans" style="display:none">
+          <span id="word-en" style="font-size:22px;font-weight:700;color:var(--accent)"></span>
+          <span id="word-pho" style="color:var(--sub);font-size:13px"></span>
+        </div>
+        <div class="prac-btns">
+          <button class="btn" id="word-start" onclick="startWordRound()">开始</button>
+          <button class="btn ghost" id="word-know" style="display:none" onclick="markWord(true)">✓ 认识</button>
+          <button class="btn ghost" id="word-dunno" style="display:none" onclick="markWord(false)">✗ 不熟</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 游戏二：话题演讲 -->
+    <div class="prac-card">
+      <div class="prac-title">🎤 话题演讲（1 分钟） <span class="score">提示会在 10 秒后陆续出现</span></div>
+      <div class="topic-zone">
+        <div class="topic-text" id="topic-text">点击「换话题」抽一个课堂真题</div>
+        <div class="topic-ref" id="topic-ref"></div>
+        <div class="timer-track big"><div class="timer-fill" id="topic-bar"></div></div>
+        <div class="topic-count" id="topic-count">60</div>
+        <div class="hint-box" id="hint-box"></div>
+        <div class="prac-btns">
+          <button class="btn" id="topic-start" onclick="startSpeak()" disabled>开始说话</button>
+          <button class="btn ghost" onclick="stopSpeak()">⏹ 结束</button>
+          <button class="btn ghost" onclick="nextTopic()">🔄 换话题</button>
+          <button class="btn ghost" onclick="manualHint()">💡 我要提示</button>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -255,6 +319,72 @@
               dialog 对话 / tip 老师提醒 / homework 作业
    ============================================================ */
 const LESSONS = [
+{
+  id: 29,
+  date: "2026-12-01",
+  title: "第二十九课：描述领导实战 · 单词抽查造句",
+  subtitle: "Mike 老师 · 口语实战（全英文）",
+  intro: "课前聊调班（早班 5:30 起）和一位刚升职的「坏领导」；用描述人物框架实战：外观→感受→一分为二评价；重点诊断卡壳真相——不是英文问题，是中文思路断了；后半节 50 个单词抽查（对了一半）+ 即兴造句训练。",
+  sections: [
+    { h: "一、课前交流：调班 & 坏领导", type: "list", items: [
+      "明天开始早班：5:30 起床、6:30 到岗，通勤约半小时；周末单休（周日休息）。",
+      "想换夜班（night shift），明天问领导 <span class='en'>Can I change the shift?</span>",
+      "领导画像：56 岁，上周刚升职 <span class='en'>got a promotion</span>，有点权力 <span class='en'>a little power</span>，总想控制我们 <span class='en'>want to control us</span>，态度很差 <span class='en'>a bad attitude</span>，人很刻薄 <span class='en'>so mean</span>。",
+      "吐槽也要讲分寸：<span class='en'>Honestly, I only meet him for one hour. After that, he finishes work and goes home.</span>"
+    ]},
+    { h: "二、描述领导（描述人物框架实战）", type: "tip", text: "框架复用：外观（short man / a little hair / wears a suit）→ 整体感觉（looks serious 系动词+形容词）→ 一分为二（对同事 so mean & loves control ↔ 对工作很上心 take care of the work）→ 升华（If I become a leader, I don't want to be like him）。" },
+    { h: "描述领导 · 核心表达", type: "table", head: ["表达","中文","例句"], rows: [
+      ["<span class='en'>shift / change the shift</span>","班次 / 调班","I want to change the day shift to the night shift."],
+      ["<span class='en'>get a promotion</span>","升职","He got a promotion last week."],
+      ["<span class='en'>have a little power</span>","有点小权力","He has a little power now."],
+      ["<span class='en'>want to control us</span>","想控制我们","He always wants to control us."],
+      ["<span class='en'>attitude</span>","n. 态度","He has a bad attitude."],
+      ["<span class='en'>so mean</span>","很刻薄/小气（形容人）","Honestly, I think he is so mean."],
+      ["<span class='en'>wear a suit</span>","穿西装","He always wears a suit at work."],
+      ["<span class='en'>look + 形容词</span>","看起来……（系动词）","My leader looks serious."],
+      ["<span class='en'>take care of / about the work</span>","对工作很上心","But he takes care about the work."],
+      ["<span class='en'>off work</span>","下班","I get off work at six thirty."]
+    ]},
+    { h: "描述领导范文", type: "list", items: [
+      "<span class='en'>Today I want to talk about my leader. My leader is a short man, and he has just a little hair. He always wears a suit, and honestly, he looks serious. I think he is so mean, because he always wants to control us. The reason is that he got a promotion last week, so now he has a little power. Actually, my leader has two sides. On one hand, he is a bad man to us colleagues — he is so mean. But on the other hand, he takes care about the work. So if I become a leader, I don't want to be like him in the future.</span>"
+    ]},
+    { h: "三、卡壳诊断：你不是英文卡，是中文卡（重要方法）", type: "tip", text: "你说完一句接不上下一句，<b>不是英文问题，是中文思路断了</b>。技巧：说完一句就停，不要急着说下一句——在脑海里用中文问自己「接下来我要说什么方向？」（不是想每一个单词！），有了方向再翻成英文，速度会快很多。中英文来回切换需要练，每天抄范文边抄边说就是在练这个转换。" },
+    { h: "四、单词抽查 · 即兴造句精选（50 题对了一半，继续巩固）", type: "table", head: ["单词","即兴造句（老师现场带练）"], rows: [
+      ["<span class='en'>tourist</span>","<span class='en'>The number of tourists is gradually decreasing.</span>（越来越：more and more / gradually 逐渐地）"],
+      ["<span class='en'>pharmacy</span>","<span class='en'>In China, the number of pharmacy stores is increasing.</span>（先说大范围 in China 再细化）"],
+      ["<span class='en'>customer service</span>","<span class='en'>If I don't get a product that satisfies me, I will call the customer service.</span>（定语从句 that satisfies me）"],
+      ["<span class='en'>expect</span>","<span class='en'>I didn't expect my leader is so mean.</span> / <span class='en'>I have already expected tomorrow is good weather.</span>"],
+      ["<span class='en'>maintain</span>","<span class='en'>A human needs to maintain a basic sport volume every day.</span>（运动量 sport volume；状态 condition）"],
+      ["<span class='en'>casual</span>","<span class='en'>The boy wears casual clothes and is handsome.</span>"],
+      ["<span class='en'>refuse</span>","<span class='en'>She refused me.</span> / <span class='en'>Why did you always refuse my kindness?</span>（好意 kindness）"],
+      ["<span class='en'>submit</span>","<span class='en'>Every time when I off work, I will submit the report to my leader.</span>（every time when I... 先回答时间）"],
+      ["<span class='en'>reflection</span>","<span class='en'>The screens of the new phones all have reflections.</span>（全都有 all have）"],
+      ["<span class='en'>feel free</span>","<span class='en'>Feel free to ask — I will answer you one by one.</span> / <span class='en'>In life we always make some trouble. If you feel free to be yourself, you will understand a lot.</span>"],
+      ["<span class='en'>challenge</span>","<span class='en'>Studying English is one of my challenges.</span>"],
+      ["<span class='en'>prison</span>","<span class='en'>If people make some mistakes in society, they will go to prison.</span>"],
+      ["<span class='en'>meaningful</span>","<span class='en'>Actually, today is a meaningful day.</span>（无意义 meaningless，加 actually 更地道）"],
+      ["<span class='en'>frustrated</span>","<span class='en'>When I study English, I always feel frustrated.</span>"],
+      ["<span class='en'>component</span>","<span class='en'>The computer is made by / combined by many components.</span>（被动语态复现）"],
+      ["<span class='en'>improve</span>","<span class='en'>Every person needs to improve their knowledge.</span>"],
+      ["<span class='en'>fresh</span>","<span class='en'>The first work day after my holiday, I feel fresh.</span>"],
+      ["<span class='en'>speech</span>","<span class='en'>English speech is different from Chinese speech.</span>"]
+    ]},
+    { h: "五、难点举一反三", type: "table", head: ["难点","先吃透","举一反三（迁移）"], rows: [
+      ["<span class='en'>kind + ness → kindness</span>","名词后缀 -ness","kind 好心的 → kindness 好意；happy → happiness；dark → darkness"],
+      ["<span class='en'>satisfy</span>","v. 使满意","be satisfied with 对……满意；a satisfying job 令人满意的工作（-ed 人/-ing 事物）"],
+      ["<span class='en'>refuse</span>","v. 拒绝","refuse sb / refuse to do / refuse my invitation；↔ accept 接受"],
+      ["<span class='en'>have already done</span>","现在完成时","I have already expected... ↔ 过去式 I already knew（昨晚就知道用过去时）"],
+      ["<span class='en'>mean 一词多义</span>","adj. 刻薄的","He is so mean. ↔ meaning 意义 → meaningful / meaningless"],
+      ["<span class='en'>被动语态复现</span>","be + 过去分词","was increased → is included → will be replaced → is made by（串记四课）"],
+      ["<span class='en'>control</span>","v./n. 控制","control us / self-control 自控 / out of control 失控"],
+      ["<span class='en'>look + adj.</span>","看起来……（感官系动词）","look serious / look tired / look happy / look old"],
+      ["<span class='en'>every time when...</span>","每次当……时","Every time when I off work, I submit the report."],
+      ["<span class='en'>one by one</span>","一个接一个","I will answer you one by one."]
+    ]},
+    { h: "六、学习约定与安排", type: "tip", text: "新约定：① 每天从网站范文中心抄一篇范文<b>两遍，边抄边说</b>（把学过的表达用起来，别浪费）；② 从现在开始<b>每天交作业</b>；③ 考虑把平板带到监控室，边上班边上课（如果调成夜班）。老师上午发提醒、下班前检查，学生每天反馈。" },
+    { h: "课后作业", type: "homework", text: "① 每天抄范文两遍并朗读（范文中心任选，重点抄第 21-23 课）；② 把本课抽查造句表读熟，每个词再自己造一个新句；③ 用「中文思路法」练一次描述领导/同事（说完一句停一下，中文想过方向再说）；④ 单词复习：网站练习场每天 20 个闪电战。" }
+  ]
+},
 {
   id: 27,
   date: "2026-11-24",
@@ -1739,7 +1869,19 @@ const WORDS = [
   { w:"opinion", p:"/əˈpɪnjən/", m:"n. 观点", e:"What's your opinion about him?" },
   { w:"personality", p:"/ˌpɜːsəˈnæləti/", m:"n. 性格", e:"He has a nice personality." },
   { w:"describe", p:"/dɪˈskraɪb/", m:"v. 描述", e:"How to describe people." },
-  { w:"careful", p:"/ˈkeəfl/", m:"adj. 细心的", e:"He does things carefully." }
+  { w:"careful", p:"/ˈkeəfl/", m:"adj. 细心的", e:"He does things carefully." },
+  { w:"shift", p:"/ʃɪft/", m:"n. 班次", e:"I want to change the day shift to the night shift." },
+  { w:"promotion", p:"/prəˈməʊʃn/", m:"n. 升职", e:"He got a promotion last week." },
+  { w:"attitude", p:"/ˈætɪtjuːd/", m:"n. 态度", e:"He has a bad attitude." },
+  { w:"serious", p:"/ˈsɪəriəs/", m:"adj. 严肃的", e:"My leader looks serious." },
+  { w:"mean", p:"/miːn/", m:"adj. 刻薄的", e:"Honestly, I think he is so mean." },
+  { w:"control", p:"/kənˈtrəʊl/", m:"v./n. 控制", e:"He always wants to control us." },
+  { w:"suit", p:"/suːt/", m:"n. 西装", e:"He always wears a suit at work." },
+  { w:"condition", p:"/kənˈdɪʃn/", m:"n. 状态；条件", e:"Why didn't you maintain this condition?" },
+  { w:"kindness", p:"/ˈkaɪndnəs/", m:"n. 好意", e:"Why did you always refuse my kindness?" },
+  { w:"refuse", p:"/rɪˈfjuːz/", m:"v. 拒绝", e:"She refused me." },
+  { w:"satisfy", p:"/ˈsætɪsfaɪ/", m:"v. 使满意", e:"I don't get a product that satisfies me." },
+  { w:"component", p:"/kəmˈpəʊnənt/", m:"n. 部件", e:"The computer is made by many components." }
 ];
 
 /* ================= 语音引擎（女声优先） ================= */
@@ -1892,6 +2034,164 @@ function toggleEssay(i){
   speechSynthesis.speak(u);
 }
 
+
+/* ============================================================
+   ★ 练习场数据：话题来自课堂真题，提示来自课堂学过的副词句式
+   ============================================================ */
+const TOPICS = [
+  { t: "介绍一下你的家乡", ref: "雅思 Part 1 高频" },
+  { t: "你的爱好是什么？", ref: "四句话框架" },
+  { t: "你喜欢在空闲时间做计划吗？为什么？", ref: "第 22 课" },
+  { t: "你觉得管理时间容易吗？", ref: "第 25-26 课" },
+  { t: "和朋友一起的计划取消了，你会怎么办？", ref: "雅思 Part 1" },
+  { t: "描述一个你和朋友们一起做的计划", ref: "雅思 Part 2" },
+  { t: "为什么很多人喜欢和朋友们一起做计划？", ref: "第 26 课" },
+  { t: "制定计划对你来说重要吗？", ref: "第 22 课" },
+  { t: "为什么有些人很难坚持计划？", ref: "第 22 课" },
+  { t: "描述一部让你深思的电影", ref: "第 18 课" },
+  { t: "AI 会取代你的工作吗？", ref: "第 18 课" },
+  { t: "对你来说，好生活是什么样子？", ref: "第 20 课" },
+  { t: "谁是你最好的朋友？你们怎么认识的？", ref: "第 20-21 课" },
+  { t: "你最看重朋友的什么品质？", ref: "第 21 课" },
+  { t: "和同事做好朋友是个好主意吗？", ref: "第 21 课" },
+  { t: "为什么长久的友谊很难维持？", ref: "第 21 课" },
+  { t: "讲一次计划赶不上变化的经历，下次你会怎么做？", ref: "第 19 课" },
+  { t: "如果回到 18 岁，你想对自己说什么？", ref: "第 23 课" },
+  { t: "介绍一个你最敬佩的人（外观+故事+缺点）", ref: "第 27 课" },
+  { t: "描述一个让你放松的地方", ref: "第 19 课" },
+  { t: "介绍你最喜欢的中国景点", ref: "第 16-17 课" },
+  { t: "为什么你想当导游？", ref: "第 16 课" },
+  { t: "介绍一个你常用的网站", ref: "第 15 课" },
+  { t: "描述一段你最享受过的旅程", ref: "第 15 课" },
+  { t: "描述你的完美周末", ref: "四句话框架" }
+];
+
+const HINTS = [
+  { tag: "副词", text: "Actually / Honestly / Especially", ex: "Honestly, I think..." },
+  { tag: "句式", text: "I think ... because ...", ex: "I think so because..." },
+  { tag: "句式", text: "When I was ..., I always ...", ex: "When I was young..." },
+  { tag: "句式", text: "If you ask me, ...", ex: "If you ask me, I will say..." },
+  { tag: "句式", text: "For example, ...", ex: "For example, last summer..." },
+  { tag: "句式", text: "The more ..., the more ...", ex: "The more we talk, the deeper..." },
+  { tag: "句式", text: "Although ..., ...", ex: "Although it was hard..." },
+  { tag: "副词", text: "Anyway 总之（收尾）", ex: "Anyway, that's my answer." },
+  { tag: "句式", text: "So I feel ... / It makes me feel ...", ex: "It makes me excited." },
+  { tag: "句式", text: "First ... Second ... Finally ...", ex: "First, time is valuable." },
+  { tag: "句式", text: "It's + adj. + to do ...", ex: "It's good to keep trying." },
+  { tag: "句式", text: "What I think about ... is that ...", ex: "What I think about it is that..." },
+  { tag: "副词", text: "Probably / Definitely 加强语气", ex: "Probably you will..." },
+  { tag: "句式", text: "If ..., I will ...（假设）", ex: "If I have time, I will..." },
+  { tag: "句式", text: "结尾给感受：I think it's ... to me.", ex: "I think it's meaningful to me." }
+];
+
+/* ============ 游戏一：单词闪电战 ============ */
+let wordIdx = -1, wordTotal = 0, wordRight = 0, wordLock = false;
+function startWordRound(){
+  if(wordLock) return;
+  wordLock = true;
+  wordIdx = Math.floor(Math.random() * WORDS.length);
+  const w = WORDS[wordIdx];
+  document.getElementById('word-mean').textContent = w.m;
+  document.getElementById('word-ans').style.display = 'none';
+  document.getElementById('word-know').style.display = 'none';
+  document.getElementById('word-dunno').style.display = 'none';
+  document.getElementById('word-start').style.display = 'none';
+  const bar = document.getElementById('word-bar');
+  bar.classList.add('fast');
+  bar.style.width = '0%';
+  void bar.offsetWidth;
+  bar.style.width = '100%';
+  setTimeout(revealWord, 3000);
+}
+function revealWord(){
+  const w = WORDS[wordIdx];
+  document.getElementById('word-en').textContent = w.w;
+  document.getElementById('word-pho').textContent = w.p;
+  document.getElementById('word-ans').style.display = 'block';
+  document.getElementById('word-know').style.display = '';
+  document.getElementById('word-dunno').style.display = '';
+  speak(w.w, null);
+  wordTotal++;
+  updateWordScore();
+}
+function markWord(knew){
+  if(knew) wordRight++;
+  updateWordScore();
+  wordLock = false;
+  const bar = document.getElementById('word-bar');
+  bar.classList.remove('fast');
+  bar.style.width = '0%';
+  document.getElementById('word-know').style.display = 'none';
+  document.getElementById('word-dunno').style.display = 'none';
+  document.getElementById('word-ans').style.display = 'none';
+  document.getElementById('word-mean').textContent = '准备好了？下一个！';
+  document.getElementById('word-start').style.display = '';
+  document.getElementById('word-start').textContent = '下一个';
+}
+function updateWordScore(){
+  document.getElementById('word-score').textContent = wordRight + ' / ' + wordTotal;
+}
+
+/* ============ 游戏二：话题演讲 ============ */
+let curTopic = -1, speakLeft = 60, speakInt = null, hintIdx = 0, hintTimers = [];
+function nextTopic(){
+  stopSpeak();
+  curTopic = Math.floor(Math.random() * TOPICS.length);
+  document.getElementById('topic-text').textContent = TOPICS[curTopic].t;
+  document.getElementById('topic-ref').textContent = '来源：' + TOPICS[curTopic].ref;
+  document.getElementById('hint-box').innerHTML = '';
+  document.getElementById('topic-count').textContent = '60';
+  const bar = document.getElementById('topic-bar');
+  bar.classList.remove('fast');
+  bar.style.width = '0%';
+  document.getElementById('topic-start').disabled = false;
+}
+function startSpeak(){
+  if(curTopic < 0) nextTopic();
+  stopSpeak();
+  speakLeft = 60; hintIdx = 0;
+  document.getElementById('topic-start').disabled = true;
+  document.getElementById('hint-box').innerHTML = '';
+  const bar = document.getElementById('topic-bar');
+  bar.style.width = '100%';
+  speakInt = setInterval(() => {
+    speakLeft--;
+    document.getElementById('topic-count').textContent = speakLeft;
+    bar.style.width = (speakLeft / 60 * 100) + '%';
+    if(speakLeft <= 0) stopSpeak(true);
+  }, 1000);
+  // 10 秒后开始给提示，每 8 秒一个
+  hintTimers.push(setTimeout(() => showHint(), 10000));
+  for(let d = 18; d <= 50; d += 8){
+    hintTimers.push(setTimeout(() => showHint(), d * 1000));
+  }
+}
+function showHint(){
+  if(hintIdx >= HINTS.length) return;
+  const h = HINTS[hintIdx++];
+  const box = document.getElementById('hint-box');
+  const chip = document.createElement('span');
+  chip.className = 'hint-chip' + (h.tag === '副词' ? ' gray' : '');
+  chip.innerHTML = '<span class="tag">' + h.tag + '</span><span>' + h.text + '<br><span style="color:var(--sub);font-size:11px">' + h.ex + '</span></span>';
+  box.appendChild(chip);
+  if(chip.scrollIntoView) chip.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function manualHint(){ showHint(); }
+function stopSpeak(finished){
+  if(speakInt){ clearInterval(speakInt); speakInt = null; }
+  hintTimers.forEach(t => clearTimeout(t));
+  hintTimers = [];
+  const btn = document.getElementById('topic-start');
+  if(btn) btn.disabled = false;
+  if(finished){
+    document.getElementById('topic-count').textContent = '✓';
+    const chip = document.createElement('span');
+    chip.className = 'hint-chip';
+    chip.innerHTML = '<span class="tag">🎉</span><span>说满 1 分钟！换话题再来</span>';
+    document.getElementById('hint-box').appendChild(chip);
+  }
+}
+
 /* ================= 页面逻辑 ================= */
 const listEl = document.getElementById('list');
 const detailEl = document.getElementById('detail');
@@ -2010,11 +2310,14 @@ function switchTab(tab){
   document.getElementById('tab-lessons').classList.toggle('active', tab==='lessons');
   document.getElementById('tab-words').classList.toggle('active', tab==='words');
   document.getElementById('tab-essays').classList.toggle('active', tab==='essays');
+  document.getElementById('tab-practice').classList.toggle('active', tab==='practice');
   document.getElementById('page-lessons').style.display = tab==='lessons' ? '' : 'none';
   document.getElementById('page-words').style.display = tab==='words' ? '' : 'none';
   document.getElementById('page-essays').style.display = tab==='essays' ? '' : 'none';
+  document.getElementById('page-practice').style.display = tab==='practice' ? '' : 'none';
+  if(tab !== 'practice') stopSpeak();
   if(tab==='lessons') goBack();
-  window.scrollTo({top:0});
+  if(window.scrollTo) window.scrollTo({top:0});
 }
 function openHelp(){ document.getElementById('mask').classList.add('show'); }
 
